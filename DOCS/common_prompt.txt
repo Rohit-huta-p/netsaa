@@ -1,0 +1,495 @@
+I have this folder structure:
+*netsa-mobile*
+- /app
+  - /app/(app)
+    - /app/(app)/_layout.tsx:// app/(app)/_layout.tsx
+import React from 'react';
+import { Stack, Slot } from 'expo-router';
+
+export default function AppLayout() {
+    return (
+        <Stack>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="landing" options={{ headerShown: false }} />
+            <Stack.Screen name="register" options={{ headerShown: false }} />
+            <Stack.Screen name="signin" options={{ headerShown: false }} />
+        </Stack>
+    );
+}
+    - /app/(app)/index.ts:// app/index.tsx
+import { Redirect } from 'expo-router';
+import React from 'react';
+
+export default function Index() {
+
+  return <Redirect href="/landing" />;
+}
+    - landing.tsx:// Path: /(app)/landing.tsx
+// Landing screen — responsive cards: 2 columns on mobile, 3 on tablet
+import React, { useMemo } from "react";
+import { View, Text, ScrollView, Pressable, useWindowDimensions, StyleSheet, DimensionValue } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Link } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Navbar from "@/components/Navbar"; // make sure this exists as earlier suggested
+import { HeroSection } from "@/components/landing/HeroSection";
+import { EventsSection } from "@/components/landing/EventsSection";
+import { CommunitySection } from "@/components/landing/CommunitySection";
+import { StatsSection } from "@/components/landing/StatsSection";
+
+// Reusable GradientButton to avoid using invalid 'background' on View styles
+function GradientButton({
+    children,
+    onPress,
+    style,
+}: {
+    children: React.ReactNode;
+    onPress?: () => void;
+    style?: any;
+}) {
+    return (
+        <LinearGradient
+            colors={["#FB7185", "#FB923C"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[{ borderRadius: 999, overflow: "hidden" }, style]}
+        >
+            <Pressable onPress={onPress} android_ripple={{ color: "rgba(255,255,255,0.1)" }} style={{ paddingVertical: 10, alignItems: "center" }}>
+                {children}
+            </Pressable>
+        </LinearGradient>
+    );
+}
+
+export default function LandingScreen() {
+    const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+
+    // Decide columns: phone -> 2, tablet/large -> 3
+    const columns = useMemo(() => (width >= 768 ? 3 : 2), [width]);
+
+    // itemWidth in percent string used as inline style (more reliable across RN + nativewind)
+    const itemWidth = useMemo(() => `${100 / columns}%` as DimensionValue, [columns]);
+
+    // small constant gutter that pairs with parent negative margin (-mx-2)
+    const gutterHorizontal = 8;
+
+    return (
+        <View style={{ flex: 1 }}>
+            <ScrollView
+                // apply top padding equal to status bar inset so hero isn't covered by status bar / navbar
+                contentContainerStyle={{
+                    paddingBottom: 20,
+                }}
+                className="bg-gray-50"
+            >
+                <HeroSection />
+                <EventsSection />
+                <CommunitySection />
+                <StatsSection />
+            </ScrollView>
+        </View>
+    );
+}
+
+
+  - /app/(auth)
+    - /app/(auth)/_layout.tsx:
+// app/(auth)/_layout.tsx
+import React from 'react';
+import { Stack, Slot } from 'expo-router';
+
+export default function AuthLayout() {
+    return (
+        <Stack screenOptions={{ headerShown: false }}>
+            <Slot />
+        </Stack>
+    );
+}
+
+// path: app/(auth)/login.tsx
+import React, { useState, useRef } from "react";
+import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native";
+import { Link, useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Mail, Lock, ArrowLeft } from "lucide-react-native";
+import { Video, ResizeMode } from 'expo-av';
+
+import { Input } from "@/components/ui/Input";
+import { GradientButton } from "@/components/ui/GradientButton";
+
+// Schema for the login form
+const loginSchema = z.object({
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(1, "Password is required"),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+
+export default function LoginScreen() {
+    const router = useRouter();
+    const [isLoading, setIsLoading] = useState(false);
+    const video = useRef(null);
+    const { height } = useWindowDimensions();
+
+    const {
+        control,
+        handleSubmit,
+        formState: { errors },
+    } = useForm<LoginFormValues>({
+        resolver: zodResolver(loginSchema),
+    });
+
+    const onSubmit = async (data: LoginFormValues) => {
+        setIsLoading(true);
+        // Simulate API call
+        setTimeout(() => {
+            console.log("Login data:", data);
+            setIsLoading(false);
+            // Navigate to dashboard
+            // router.push("/(app)/dashboard");
+        }, 1500);
+    };
+
+    return (
+        <View className="flex-1">
+
+            <SafeAreaView className="flex-1" edges={['top', 'bottom', 'left', 'right']}>
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === "ios" ? "padding" : "height"}
+                    className="flex-1 justify-center px-6"
+                >
+                    {/* Header */}
+                    <View className="items-center mb-10">
+                        <Text className="text-black text-4xl font-extrabold mb-2 text-center">
+                            Welcome Back
+                        </Text>
+                        <Text className="text-black/80 text-base text-center">
+                            Sign in to continue your journey
+                        </Text>
+                    </View>
+
+                    {/* Form Fields */}
+                    <View className="space-y-4 w-full max-w-md self-center">
+                        <Input
+                            control={control}
+                            name="email"
+                            label="Email Address"
+                            placeholder="john@example.com"
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            startIcon={<Mail size={20} color="#9CA3AF" />}
+                            error={errors.email?.message}
+                            // Dark theme styling
+                            containerClassName="mb-4"
+                            contentContainerClassName="bg-white/10 border-white/20"
+                            inputClassName="text-white placeholder:text-gray-400"
+                            placeholderTextColor="#9CA3AF"
+                        />
+
+                        <View>
+                            <Input
+                                control={control}
+                                name="password"
+                                label="Password"
+                                placeholder="••••••••"
+                                secureTextEntry
+                                startIcon={<Lock size={20} color="#9CA3AF" />}
+                                error={errors.password?.message}
+                                // Dark theme styling
+                                containerClassName="mb-1"
+                                contentContainerClassName="bg-white/10 border-white/20"
+                                inputClassName="text-white placeholder:text-gray-400"
+                                placeholderTextColor="#9CA3AF"
+                            />
+                            <TouchableOpacity className="self-end p-1">
+                                <Text className="text-pink-400 text-sm font-medium">Forgot Password?</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+
+                    {/* Submit Button */}
+                    <View className="mt-8 mb-6 w-full max-w-md self-center">
+                        <GradientButton
+                            onPress={handleSubmit(onSubmit)}
+                            loading={isLoading}
+                            label="Sign In"
+                            colors={["#FB7185", "#FB923C"]}
+                        />
+                    </View>
+
+                    {/* Footer */}
+                    <View className="flex-row justify-center items-center mt-4">
+                        <Text className="text-white/70">Don't have an account? </Text>
+                        <Link href="/(auth)/register" asChild>
+                            <TouchableOpacity>
+                                <Text className="font-bold text-pink-400">Sign Up</Text>
+                            </TouchableOpacity>
+                        </Link>
+                    </View>
+
+                    {/* Back Button (Absolute positioned top-left) */}
+                    <View className="absolute top-4 left-0">
+                        <Link href="/" asChild>
+                            <TouchableOpacity className="p-2 rounded-full bg-white/10">
+                                <ArrowLeft size={24} color="white" />
+                            </TouchableOpacity>
+                        </Link>
+                    </View>
+
+                </KeyboardAvoidingView>
+            </SafeAreaView>
+        </View>
+    );
+}
+
+
+
+// path: app/(auth)/register.tsx
+import React, { useState } from "react";
+import { View, Text, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
+import { Link, router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Mail, Lock, User, ArrowLeft, Check, Phone } from "lucide-react-native";
+
+import { Input } from "@/components/ui/Input";
+import { GradientButton } from "@/components/ui/GradientButton";
+
+// Schema for the registration form
+const registerSchema = z.object({
+    fullName: z.string().min(2, "Full name is required"),
+    email: z.string().email("Invalid email address"),
+    phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    role: z.enum(["artist", "organizer"]),
+});
+
+type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export default function RegisterScreen() {
+    const [isLoading, setIsLoading] = useState(false);
+
+    const {
+        control,
+        handleSubmit,
+        setValue,
+        watch,
+        formState: { errors },
+    } = useForm<RegisterFormValues>({
+        resolver: zodResolver(registerSchema),
+        defaultValues: {
+            role: "artist",
+        },
+    });
+
+    const selectedRole = watch("role");
+
+    const onSubmit = async (data: RegisterFormValues) => {
+        setIsLoading(true);
+        // Simulate API call
+        setTimeout(() => {
+            console.log("Register data:", data);
+            setIsLoading(false);
+            // Navigate to next step or dashboard
+            // router.push("/(app)/dashboard"); 
+        }, 1500);
+    };
+
+    return (
+        <SafeAreaView className="flex-1 bg-white" edges={['bottom', 'left', 'right']}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                className="flex-1"
+            >
+                <ScrollView
+                    contentContainerStyle={{ flexGrow: 1 }}
+                    showsVerticalScrollIndicator={false}
+                    className="px-6 py-4"
+                >
+                    {/* Header */}
+                    <View className="flex-row items-center mb-8">
+                        <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2 rounded-full bg-gray-50">
+                            <ArrowLeft size={24} color="#374151" />
+                        </TouchableOpacity>
+                    </View>
+
+                    <View className="mb-8 flex flex-col items-center">
+                        <Text className="text-3xl font-extrabold text-gray-900 mb-2">Create Account</Text>
+                        <Text className="text-gray-500 text-base">
+                            Join the community of creators and organizers.
+                        </Text>
+                    </View>
+
+                    {/* Role Selection */}
+                    <View className="mb-8">
+                        <Text className="text-sm font-medium text-gray-700 mb-3 ml-1">I am a...</Text>
+                        <View className="flex-row gap-4">
+                            <TouchableOpacity
+                                onPress={() => setValue("role", "artist")}
+                                className={`flex-1 p-4 rounded-2xl border-2 items-center justify-center ${selectedRole === "artist"
+                                    ? "border-pink-500 bg-pink-50"
+                                    : "border-gray-200 bg-white"
+                                    }`}
+                            >
+
+                                <Text className={`font-bold ${selectedRole === "artist" ? "text-pink-600" : "text-gray-600"}`}>
+                                    Artist
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                onPress={() => setValue("role", "organizer")}
+                                className={`flex-1 p-4 rounded-2xl border-2 items-center justify-center ${selectedRole === "organizer"
+                                    ? "border-purple-600 bg-purple-50"
+                                    : "border-gray-200 bg-white"
+                                    }`}
+                            >
+                                <Text className={`font-bold ${selectedRole === "organizer" ? "text-purple-600" : "text-gray-600"}`}>
+                                    Organizer
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+
+                    {/* Form Fields */}
+                    <View className="space-y-4">
+                        <Input
+                            control={control}
+                            name="fullName"
+                            label="Full Name"
+                            placeholder="John Doe"
+                            startIcon={<User size={20} color="#9CA3AF" />}
+                            error={errors.fullName?.message}
+                        />
+
+                        <Input
+                            control={control}
+                            name="email"
+                            label="Email Address"
+                            placeholder="john@example.com"
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            startIcon={<Mail size={20} color="#9CA3AF" />}
+                            error={errors.email?.message}
+                        />
+
+                        <Input
+                            control={control}
+                            name="phoneNumber"
+                            label="Phone Number"
+                            placeholder="+1 234 567 8900"
+                            keyboardType="phone-pad"
+                            startIcon={<Phone size={20} color="#9CA3AF" />}
+                            error={errors.phoneNumber?.message}
+                        />
+
+                        <Input
+                            control={control}
+                            name="password"
+                            label="Password"
+                            placeholder="••••••••"
+                            secureTextEntry
+                            startIcon={<Lock size={20} color="#9CA3AF" />}
+                            error={errors.password?.message}
+                        />
+                    </View>
+
+                    {/* Submit Button */}
+                    <View className="mt-8 mb-6">
+                        <GradientButton
+                            onPress={handleSubmit(onSubmit)}
+                            loading={isLoading}
+                            label="Create Account"
+                            colors={selectedRole === "organizer" ? ["#9333EA", "#C084FC"] : ["#FB7185", "#FB923C"]}
+                        />
+                    </View>
+
+                    {/* Footer */}
+                    <View className="flex-row justify-center items-center mb-4">
+                        <Text className="text-gray-500">Already have an account? </Text>
+                        <Link href="/(auth)/login" asChild>
+                            <TouchableOpacity>
+                                <Text className="font-bold text-pink-500">Log In</Text>
+                            </TouchableOpacity>
+                        </Link>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </SafeAreaView>
+    );
+}
+
+// app/_layout.tsx
+import "../global.css";
+import React from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Slot } from "expo-router";
+import { View } from "react-native";
+
+import Navbar from "../src/components/Navbar";
+import Footer from "../src/components/Footer";
+
+/**
+ * Global app layout that shows Navbar + Slot + Footer.
+ * To hide the Navbar/Footer for a route, create a nested layout (example below).
+ */
+export default function RootLayout() {
+    return (
+        <SafeAreaProvider >
+            <View style={{ flex: 1 }}>
+                {/* Default Navbar (not transparent) - individual screens can render their own or use a nested layout */}
+                <Navbar />
+
+                {/* App content */}
+                <View style={{ flex: 1 }}>
+                    <Slot />
+                </View>
+
+                {/* Footer */}
+                <Footer />
+            </View>
+        </SafeAreaProvider>
+    );
+}
+
+{
+  "expo": {
+    "name": "netsa-mobile",
+    "slug": "netsa-mobile",
+    "version": "1.0.0",
+    "scheme": "netsa-mobile",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}
